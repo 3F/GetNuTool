@@ -71,9 +71,9 @@ However! GetNuTool has more powerful ways even for standard NuGet packages provi
 * Install *.nupkg* packages from remote NuGet (or like: chocolatey, ...) servers.
 * Grab or Install any *zipped* packages from direct sources (local, remote http, https, ftp, ...).
 * Controlled unpacking of all received packages. Modes: `get` or `grab` or `install` or `touch`
-* Hash values control using [`sha1`](https://en.wikipedia.org/wiki/SHA-1) for receiving every package if used unsecured channels (~windows xp) etc.
+* Hash values control using [`sha256`](https://en.wikipedia.org/wiki/SHA-2) or [`sha1`](https://en.wikipedia.org/wiki/SHA-1) for receiving every package if using unsecured channels (~windows xp) etc.
 * Creating new NuGet packages *.nupkg* from *.nuspec*.
-* Two supported formats: xml *packages.config* (+extra: output, sha1) and inline records.
+* Two supported formats: xml *packages.config* (+extra: output, sha1, sha256) and inline records.
 * Inline records and packages.config are fully compatible between, and config has backward compatibility with original packages.config
 * Configurable custom folders for every receiving.
 * Request to the server only if the package is not installed.
@@ -120,19 +120,21 @@ id        | Identifier of package.                       | `Conari`
 version   | *(Optional)* Package version.                | `1.5.0` or `1.5-beta2` or `1.5-RC` etc.
 output    | *(Optional)* Where to store package data.    | `../tests/case1`
 sha1      | *(Optional)* Expected sha1 for this package. | `eead8f5c1fdff2abd4da7d799fbbe694d392c792`
+sha256    | *(Optional)* Expected sha256 for this package. Used instead of `sha1` if both are defined. | 64 hexadecimal digits
 
 **Note:** 
 
-* As of version 1.2+, attributes are now case sensitive. Please use lowercase for `id`, `version`, `output`, `sha1`.
+* As of version 1.2+, attributes are now case sensitive. Please use lowercase for `id`, `version`, `output`, `sha1`, `sha256`.
 * It will link to the **latest** available version if `version` attribute is not defined.
 * `output` attribute is relative to `ngpath`. You can also use absolute path.
-* `sha1` activates the alternative security check before each accessing (modes: *get*, *install*, *run*, *touch*, *grab*). It useful when connection is not secure like on windows xp with obsolete ciphers. But please note: some servers (like official NuGet) may repackage .nupkg for some purposes, such as adding *.signature.p7s* etc. This of course changes sha1 hash value that you need to check.
+* `sha1` or `sha256` activates the alternative security check before each accessing (modes: *get*, *install*, *run*, *touch*, *grab*). It is useful when connection is not secure like on windows xp with obsolete ciphers. But please note: some servers (like official NuGet) may repackage .nupkg for some purposes, such as adding *.signature.p7s* etc. This of course changes the hash value that you need to check.
+* The inline format selects the algorithm by length of the value: 64 hexadecimal digits is sha256, anything else is sha1. Older versions compare any value as sha1, therefore they reject a package with sha256.
 * `id` allows only `a-z` `A-Z` `0-9` `.` `-` `_` symbols without whitespaces.
 
 ##### *ngpackages*
 
 ```ps
-id[/version][?sha1][:path];id2[/version][?sha1][:path];...
+id[/version][?sha1|sha256][:path];id2[/version][?sha1|sha256][:path];...
 ```
 
 delimiters:
@@ -475,6 +477,7 @@ Access *svc.gnt* helper and execute *-sha1-get* command
 
 ```bat
 gnt ~& svc.gnt -sha1-get LX4Cnh/1.1
+gnt ~& svc.gnt -sha256-get LX4Cnh/1.1
 ```
 
 Install and run the documentation
@@ -736,7 +739,7 @@ Where *sha1* is the checksum from the [official distribution](https://github.com
 
 How safe is it?
 
-Since the testing logic is part of the feature `id[/version][?sha1]` support (here above, read about the alternative security check before each accessing on legacy windows xp etc), it is located inside *gnt.bat*. This way improves control over unexpected changes, however, it still cannot fully guarantee automatic protection against third party interference directly into the *gnt.bat*.
+Since the testing logic is part of the feature `id[/version][?sha1|sha256]` support (here above, read about the alternative security check before each accessing on legacy windows xp etc), it is located inside *gnt.bat*. This way improves control over unexpected changes, however, it still cannot fully guarantee automatic protection against third party interference directly into the *gnt.bat*.
 
 Same for env protected properties (n. v1.10: *ngserver* and *proxycfg*); this improves control over unexpected modification in environment when processing at runtime, but this of course cannot stop direct modifications of the code. Keep this in mind.
 

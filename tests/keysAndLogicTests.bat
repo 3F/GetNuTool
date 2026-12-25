@@ -150,6 +150,29 @@ set "exec=%~3" & set "wdir=%~4"
 
     ::_______ ------ ______________________________________
 
+        call a unsetPackage Fnv1a128.1.0.0
+
+        call a startTest "Fnv1a128/1.0.0?cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" 1 || goto x
+            call a msgOrFailAt 1 "Fnv1a128/1.0.0 ... " || goto x
+            call a msgOrFailAt 2 "[x]" || goto x
+            call a sha256At 2 sha256Fnv1a128
+            call a checkFsBaseNo "Fnv1a128.1.0.0/Fnv1a128.nuspec" || goto x
+        call a completeTest
+    ::_____________________________________________________
+
+
+    ::_______ ------ ______________________________________
+
+        call a startTest "Fnv1a128/1.0.0?!sha256Fnv1a128!" || goto x
+            call a msgOrFailAt 1 "Fnv1a128/1.0.0 ... " || goto x
+            call a msgOrFailAt 2 "!sha256Fnv1a128! ... !sha256Fnv1a128!" || goto x
+            call a checkFsBase "Fnv1a128.1.0.0" "Fnv1a128.nuspec" || goto x
+        call a completeTest
+    ::_____________________________________________________
+
+
+    ::_______ ------ ______________________________________
+
         call a unsetPackage Conari
 
         call a startTest "Conari" || goto x
@@ -491,6 +514,40 @@ set "exec=%~3" & set "wdir=%~4"
 
     ::_______ ------ ______________________________________
 
+        :: sha256 is used instead of sha1 if both are defined
+
+        call a unsetPackage Fnv1a128.1.0.0
+
+        echo ^<?xml version="1.0" encoding="utf-8"?^>>%config%
+        echo ^<packages^>>>%config%
+        echo   ^<package id="Fnv1a128" version="1.0.0" sha1="!sha1Fnv1a128!" sha256="cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"/^>>>%config%
+        echo ^</packages^>>>%config%
+
+        call a startTest "/p:ngconfig=`%config%`" 1 || goto x
+            call a msgOrFailAt 1 "Fnv1a128/1.0.0 ... " || goto x
+            call a msgOrFailAt 2 "[x]" || goto x
+            call a checkFsBaseNo "Fnv1a128.1.0.0/Fnv1a128.nuspec" || goto x
+        call a completeTest
+    ::_____________________________________________________
+
+
+    ::_______ ------ ______________________________________
+
+        echo ^<?xml version="1.0" encoding="utf-8"?^>>%config%
+        echo ^<packages^>>>%config%
+        echo   ^<package id="Fnv1a128" version="1.0.0" sha256="!sha256Fnv1a128!"/^>>>%config%
+        echo ^</packages^>>>%config%
+
+        call a startTest "/p:ngconfig=`%config%`" || goto x
+            call a msgOrFailAt 1 "Fnv1a128/1.0.0 ... " || goto x
+            call a msgOrFailAt 2 "!sha256Fnv1a128! ... !sha256Fnv1a128!" || goto x
+            call a checkFsBase "Fnv1a128.1.0.0" "Fnv1a128.nuspec" || goto x
+        call a completeTest
+    ::_____________________________________________________
+
+
+    ::_______ ------ ______________________________________
+
         call a unsetNupkg "%basePkgDir%Huid.nupkg"
 
         call a startTest "Huid?cccccccccccccccccccccccccccccccccccccccc:Huid.nupkg /t:grab" 1 || goto x
@@ -627,6 +684,55 @@ set "exec=%~3" & set "wdir=%~4"
     ::_______ ------ ______________________________________
 
         call a startTest "~ %gntServer% & %svcbat% -sha1-cmp TestGntForNotRealPackage cccccccccccccccccccccccccccccccccccccccc -no-color" || goto x
+            call a msgOrFailAt 1 "Error" || goto x
+        call a completeTest
+    ::_____________________________________________________
+
+
+    ::_______ ------ ______________________________________
+
+        call a startTest "~ %gntServer% & %svcbat% -sha256-get LX4Cnh/1.1 -no-color" || goto x
+            call a getSha256At 1 sha256LX4Cnh
+            call a unsetPackage LX4Cnh.1.1
+
+            set "_argInv=LX4Cnh/1.1?!sha256LX4Cnh!"
+            call a invoke "%wdir%%exec%" _argInv || goto x
+                call a msgOrFailAt 1 "LX4Cnh/1.1 ... " || goto x
+                call a msgOrFailAt 2 "!sha256LX4Cnh! ... !sha256LX4Cnh!" || goto x
+                call a checkFsBase "LX4Cnh.1.1" "LX4Cnh.nuspec" || goto x
+        call a completeTest
+    ::_____________________________________________________
+
+
+    ::_______ ------ ______________________________________
+
+        call a startTest "~ %gntServer% & %svcbat% -sha256-cmp LX4Cnh/1.1 !sha256LX4Cnh! -no-color" || goto x
+            call a msgOrFailAt 1 "OK" || goto x
+        call a completeTest
+    ::_____________________________________________________
+
+
+    ::_______ ------ ______________________________________
+
+        call a startTest "~ %gntServer% & %svcbat% -sha256-cmp LX4Cnh/1.1 cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc -no-color" 12 || goto x
+            call a msgOrFailAt 1 "FAIL" || goto x
+        call a completeTest
+    ::_____________________________________________________
+
+
+    ::_______ ------ ______________________________________
+
+        call a startTest "~ %gntServer% & %svcbat% -sha256-get `%basePkgDir%%artefactsDirName%\Fnv1a128.1.0.0.nupkg` -package-as-path -no-color" || goto x
+            call a getSha256At 1 sha256LocalFnv1a128
+            call a assertNotEqual "!sha256LocalFnv1a128!" "Error" || goto x
+            call a assertNotEqual "!sha256LocalFnv1a128!" "" || goto x
+        call a completeTest
+    ::_____________________________________________________
+
+
+    ::_______ ------ ______________________________________
+
+        call a startTest "~ %gntServer% & %svcbat% -sha256-get TestGntForNotRealPackage -no-color" || goto x
             call a msgOrFailAt 1 "Error" || goto x
         call a completeTest
     ::_____________________________________________________

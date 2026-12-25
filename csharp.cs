@@ -60,7 +60,7 @@ if(tmode != "pack")
                 XAttribute id       = pkg.Attribute(ID);
                 XAttribute version  = pkg.Attribute(VER);
                 XAttribute output   = pkg.Attribute("output");
-                XAttribute sha1     = pkg.Attribute("sha1");
+                XAttribute hash     = pkg.Attribute("sha256") ?? pkg.Attribute("sha1");
 
                 if(id == null)
                 {
@@ -71,7 +71,7 @@ if(tmode != "pack")
                 sb.Append(id.Value);
 
                 if(version != null) sb.Append("/" + version.Value);
-                if(sha1 != null) sb.Append("?" + sha1.Value);
+                if(hash != null) sb.Append("?" + hash.Value);
                 if(output != null) sb.Append(":" + output.Value);
 
                 sb.Append(';');
@@ -151,7 +151,7 @@ if(tmode != "pack")
         return path;
     };
 
-    Func<string, string, string, string, bool> GetLink = (link, name, path, sha1) =>
+    Func<string, string, string, string, bool> GetLink = (link, name, path, hash) =>
     {
         string to = Path.GetFullPath
         (
@@ -213,10 +213,14 @@ if(tmode != "pack")
 
         if(info) Console.WriteLine(to);
 
-        if(sha1 != null)
+        if(hash != null)
         {
-            Console.Write(sha1 + " ... ");
-            using(SHA1 algo = System.Security.Cryptography.SHA1.Create())
+            Console.Write(hash + " ... ");
+
+            // the algorithm is by length: 64 hexadecimal digits is sha256, anything else is sha1
+            using(HashAlgorithm algo = hash.Length == 64
+                    ? (HashAlgorithm)SHA256.Create()
+                    : SHA1.Create())
             {
                 sb.Clear();
 
@@ -225,7 +229,7 @@ if(tmode != "pack")
                     sb.Append(num.ToString("x2"));
 
                 Console.Write(sb.ToString());
-                if(!sb.ToString().Equals(sha1, StringComparison.OrdinalIgnoreCase))
+                if(!sb.ToString().Equals(hash, StringComparison.OrdinalIgnoreCase))
                 {
                     Console.WriteLine("[x]");
                     return false;
@@ -288,7 +292,7 @@ if(tmode != "pack")
         return true;
     };
 
-    //Format: id[/version][?sha1][:path];id2[/version][?sha1][:path];...
+    //Format: id[/version][?hash][:path];id2[/version][?hash][:path];...   hash: sha1 or sha256
 
     foreach(string pkg in plist.Split(';'))
     {
@@ -304,7 +308,7 @@ if(tmode != "pack")
             path = Path.Combine(defpath, path ?? name);
         }
 
-        if(!GetLink(link[0], name, path, /*sha1:*/ link.Length > 1 ? link[1] : null)
+        if(!GetLink(link[0], name, path, /*hash:*/ link.Length > 1 ? link[1] : null)
             && "$(break)" != "no") return false;
     }
 }

@@ -451,6 +451,22 @@ exit /B 0
     set %2=!msg[%~1]:~%_posSha1%,40!
 exit /B 0
 
+:getSha256At
+    ::  (1) - Stream index.
+    :: &(2) - sha256 result.
+    ::  [3] - Start position in input stream.
+    set "_posSha256=%~3"
+    if not defined _posSha256 set "_posSha256=0"
+    set %2=!msg[%~1]:~%_posSha256%,64!
+exit /B 0
+
+:sha256At
+    ::  (1) - Stream index.
+    :: &(2) - sha256 result.
+    call :getSha256At %1 _sha256 69
+    set %2=!_sha256!
+exit /B 0
+
 :sha1At
     ::  (1) - Stream index.
     :: &(2) - sha1 result.

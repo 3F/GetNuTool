@@ -81,6 +81,27 @@ namespace GntCSharpTest
             Assert.Contains($"{actualSha1} ... {actualSha1}", gnt.stream[2]);
         }
 
+        [Theory]
+        [InlineData("cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc")]
+        public void Sha256Test1(string checksum)
+        {
+            gnt.DeleteAllPackages();
+            gnt.Run(ngpackages: $"Fnv1a128/1.0.0?{checksum}");
+            Assert.False(gnt.CheckPackage("Fnv1a128"));
+
+            Assert.Equal(3, gnt.stream.Count);
+
+            string actualSha256 = Regex.Match(gnt.stream[2], @"\.\.\. ([0-9a-f]{64})\[x\]").Groups[1].Value;
+            Assert.NotEmpty(actualSha256);
+            Assert.Contains($"{checksum} ... {actualSha256}[x]", gnt.stream[2]);
+
+            gnt.stream.Clear();
+            gnt.Run(ngpackages: $"Fnv1a128/1.0.0?{actualSha256.ToUpperInvariant()}");
+            Assert.True(gnt.CheckPackage("Fnv1a128", "1.0.0"));
+            Assert.Equal(3, gnt.stream.Count);
+            Assert.EndsWith($" ... {actualSha256}", gnt.stream[2].TrimEnd());
+        }
+
         [Fact]
         public void PackTest1()
         {
