@@ -535,6 +535,23 @@ set "exec=%~3" & set "wdir=%~4"
 
         echo ^<?xml version="1.0" encoding="utf-8"?^>>%config%
         echo ^<packages^>>>%config%
+        echo   ^<package id="Fnv1a128" version="1.0.0" sha1="cccccccccccccccccccccccccccccccccccccccc" sha256="!sha256Fnv1a128!"/^>>>%config%
+        echo ^</packages^>>>%config%
+
+        call a startTest "/p:ngconfig=`%config%`" || goto x
+            call a msgOrFailAt 1 "Fnv1a128/1.0.0 ... " || goto x
+            call a msgOrFailAt 2 "!sha256Fnv1a128! ... !sha256Fnv1a128!" || goto x
+            call a checkFsBase "Fnv1a128.1.0.0" "Fnv1a128.nuspec" || goto x
+        call a completeTest
+    ::_____________________________________________________
+
+
+    ::_______ ------ ______________________________________
+
+        call a unsetPackage Fnv1a128.1.0.0
+
+        echo ^<?xml version="1.0" encoding="utf-8"?^>>%config%
+        echo ^<packages^>>>%config%
         echo   ^<package id="Fnv1a128" version="1.0.0" sha256="!sha256Fnv1a128!"/^>>>%config%
         echo ^</packages^>>>%config%
 

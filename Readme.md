@@ -119,8 +119,8 @@ Attribute | Description                                  | Example
 id        | Identifier of package.                       | `Conari`
 version   | *(Optional)* Package version.                | `1.5.0` or `1.5-beta2` or `1.5-RC` etc.
 output    | *(Optional)* Where to store package data.    | `../tests/case1`
-sha1      | *(Optional)* Expected sha1 for this package. | `eead8f5c1fdff2abd4da7d799fbbe694d392c792`
-sha256    | *(Optional)* Expected sha256 for this package. Used instead of `sha1` if both are defined. | 64 hexadecimal digits
+sha1      | *(Optional)* Expected sha1 for this package. | 40 hexadecimal digits, e.g. `eead8f5c1fdff2abd4da7d799fbbe694d392c792`
+sha256    | *(Optional)* Expected sha256 for this package. Used instead of `sha1` if both are defined. | 64 hexadecimal digits, e.g. `c2cb965e66d5696777110a8469fa4b8793f8ef02480b99d7287873c8a29c4332`
 
 **Note:** 
 

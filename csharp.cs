@@ -218,7 +218,7 @@ if(tmode != "pack")
             Console.Write(hash + " ... ");
 
             // the algorithm is by length: 64 hexadecimal digits is sha256, anything else is sha1
-            using(HashAlgorithm algo = hash.Length == 64
+            using(HashAlgorithm algo = (hash.Length == 64)
                     ? (HashAlgorithm)SHA256.Create()
                     : SHA1.Create())
             {
