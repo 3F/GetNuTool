@@ -29,8 +29,9 @@ set "keyBoot="
 set "keyEmbed="
 set "keyName="
 set "keyNoColor="
-set "keySha1Get="
-set "keySha1Cmp="
+set "keyShaGet="
+set "keyShaCmp="
+set "shaType="
 set "keyPkgAsPath="
 
 set /a ERROR_SUCCESS=0
@@ -77,6 +78,9 @@ echo.
 echo. -sha1-get {package}           - Get sha1 for a package.
 echo. -sha1-cmp {package} {sha1}    - Compare for sha1 equality for a package:
 echo.                                 OK/FAIL (ErrorLevel = 12)
+echo. -sha256-get {package}         - Get sha256 for a package.
+echo. -sha256-cmp {package} {sha256}
+echo.                               - Compare for sha256 equality for a package, like -sha1-cmp
 echo.
 echo. -config {*}
 echo.   * new               - Generate a new packages.config
@@ -102,6 +106,7 @@ echo %~n0 -embed "~/p:use=?" -name help
 echo %~n0 -sha1-get LX4Cnh/1.1
 echo %~n0 -sha1-cmp Fnv1a128 eead8f5c1fdff2abd4da7d799fbbe694d392c792
 echo %~n0 -sha1-get "path to\LX4Cnh.nupkg" -package-as-path
+echo %~n0 -sha256-get LX4Cnh/1.1
 echo.
 echo To check the modifications of the GetNuTool itself:
 echo %~n0 -sha1-cmp gnt.bat {sha1} -package-as-path
@@ -157,13 +162,28 @@ set key=!arg[%idx%]!
 
     ) else if [!key!]==[-sha1-get] ( set /a "idx+=1" & call :eval arg[!idx!] v
 
-        set keySha1Get=!v!
+        set keyShaGet=!v!
+        set shaType=sha1
 
         goto continue
     ) else if [!key!]==[-sha1-cmp] ( set /a "idx+=1" & call :eval arg[!idx!] v
 
-        set keySha1Cmp=!v!
-        set /a "idx+=1" & call :eval arg[!idx!] cmpSha1
+        set keyShaCmp=!v!
+        set shaType=sha1
+        set /a "idx+=1" & call :eval arg[!idx!] cmpSha
+
+        goto continue
+    ) else if [!key!]==[-sha256-get] ( set /a "idx+=1" & call :eval arg[!idx!] v
+
+        set keyShaGet=!v!
+        set shaType=sha256
+
+        goto continue
+    ) else if [!key!]==[-sha256-cmp] ( set /a "idx+=1" & call :eval arg[!idx!] v
+
+        set keyShaCmp=!v!
+        set shaType=sha256
+        set /a "idx+=1" & call :eval arg[!idx!] cmpSha
 
         goto continue
     ) else if [!key!]==[-package-as-path] (
@@ -223,25 +243,25 @@ if defined keyEmbed (
 
     echo Completed as a !dst!
 
-) else if defined keySha1Get (
+) else if defined keyShaGet (
 
-    call :getSha1 "!keySha1Get!" rSha1 || goto endpoint
+    call :getSha "!keyShaGet!" rSha !shaType! || goto endpoint
 
-    call :cprint 70 "!rSha1!"
+    call :cprint 70 "!rSha!"
 
-) else if defined keySha1Cmp (
+) else if defined keyShaCmp (
 
-    (if not defined cmpSha1 (
-        set ERR_MSG=Provide a sha1 value to verify, for example: LX4Cnh 65f7d7f5d29a16a91f1c0a8ae01ef65d5868c2cf
+    (if not defined cmpSha (
+        set ERR_MSG=Provide a !shaType! value to verify, for example: -!shaType!-cmp LX4Cnh/1.1 {!shaType!}
         set /a EXIT_CODE=%ERROR_FAILED%
         goto endpoint
     ))
 
-    call :getSha1 "!keySha1Cmp!" rSha1 || goto endpoint
+    call :getSha "!keyShaCmp!" rSha !shaType! || goto endpoint
 
-    if "!rSha1!"=="Error" (
+    if "!rSha!"=="Error" (
         call :returnError
-    ) else if /I "!rSha1!"=="!cmpSha1!" (
+    ) else if /I "!rSha!"=="!cmpSha!" (
         call :returnOk
     ) else (
         set /a EXIT_CODE=%ERROR_INVALID_DATA%
@@ -265,11 +285,12 @@ exit /B !EXIT_CODE!
 
 :SyntaxCore
 echo  Package List Format:
-echo      id[/version][?sha1][:path];id2[/version][?sha1][:path];...
+echo      id[/version][?sha1^|sha256][:path];id2[/version][?sha1^|sha256][:path];...
 echo.
 echo  packages.config:
 echo      ^<package id="" version="" /^>
 echo      ^<package id="" version="" sha1="" output="" /^>
+echo      ^<package id="" version="" sha256="" output="" /^>
 echo.
 echo  First keys to gnt.bat:
 echo    -unpack   - To generate minified gnt.core.
@@ -369,12 +390,18 @@ echo    * gnt ~/p:use=documentation
 exit /B 0
 
 
-:getSha1
+:getSha
     ::   (1) - Input GetNuTool's raw line.
-    ::  &(2) - SHA1 or "Error".
+    ::  &(2) - Hash value or "Error".
+    ::   (3) - Type of the hash: sha1 or sha256.
     :: !!1   - Error code 1 if &(1) is not defined.
 
     set v=%1
+
+    :: The core selects the algorithm by length of the expected value, 64 digits for sha256.
+    :: It reports `{expected} ... {actual}[x]` when they are different, so {expected} is never valid here.
+    set "_shaExp="
+    if "%3"=="sha256" set "_shaExp=0000000000000000000000000000000000000000000000000000000000000000"
 
     (if not defined v (
         set ERR_MSG=Specify the package name, for example: Fnv1a128
@@ -382,27 +409,30 @@ exit /B 0
         exit /B 1
     ))
 
-    ( if defined keyPkgAsPath (set _sarg=~?: /p:ngserver=!v!) else (
-        set _sarg=~!v!?
+    ( if defined keyPkgAsPath (set _sarg=~?!_shaExp!: /p:ngserver=!v!) else (
+        set _sarg=~!v!?!_shaExp!
 
         call :contains _sarg ";" multi
         if .!multi! EQU .1 (
-            set ERR_MSG=Multiple packages are not supported yet for -sha1* keys.
+            set ERR_MSG=Multiple packages are not supported yet for -sha* keys.
             set /a EXIT_CODE=%ERROR_CALL_NOT_IMPLEMENTED%
             exit /B 1
         )
     ))
 
-    set "_sarg=!_sarg! /p:logo=no;info=no;ngpath=-sha1-core-%random%"
+    set "_sarg=!_sarg! /p:logo=no;info=no;ngpath=-sha-core-%random%"
     call :invoke !core! _sarg 2>nul>nul
 
-    call :getMsgAt 1 sha1line
-    if "!sha1line:~44,3!"=="[x]" (
-        set "%2=!sha1line:~4,40!"
+    call :getMsgAt 1 shaline
+    set "%2=Error"
+
+    if "%3"=="sha256" (
+        if "!shaline:~133,3!"=="[x]" set "%2=!shaline:~69,64!"
     ) else (
-        set "%2=Error"
-        (call :dbgprint "Error:" sha1line)
+        if "!shaline:~44,3!"=="[x]" set "%2=!shaline:~4,40!"
     )
+
+    if "!%2!"=="Error" (call :dbgprint "Error:" shaline)
 exit /B 0
 
 ::

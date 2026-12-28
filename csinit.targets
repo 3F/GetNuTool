@@ -49,6 +49,7 @@
             <Using Namespace="System.IO.Packaging" />
             <Using Namespace="System.Linq" />
             <Using Namespace="System.Net" />
+            <Using Namespace="System.Security.Cryptography" />
             <Using Namespace="System.Xml.Linq" />
             <Using Namespace="System.Diagnostics" />
             <Code Type="Fragment" Language="cs">
